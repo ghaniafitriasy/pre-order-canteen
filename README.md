@@ -10,7 +10,7 @@ Aplikasi dikembangkan menggunakan arsitektur berbasis container dengan Docker Co
 
 | Nama | NIM | Pembagian Tugas | Username Github |
 |---|---|---|---|
-| Habib Abdurrahman | 101012580024 | Docker, Nginx,Backend REST API |HabibAbdr17|
+| Habib Abdurrahman | 101012580024 | Docker, Nginx, Backend REST API |HabibAbdr17|
 | Renizar Wendari | 101012500073 | Frontend | renizar |
 | Ghania Fitriasy Syifa | 101012580015 | Load Balancing, dan k6 | ghaniafitriasy |
 | Bagus Bintang Fauzi | 101012580026 | Jenkins CI/CD | habibabdr |
@@ -209,8 +209,8 @@ pre-order-canteen/
 │   ├── index.html
 │   └── style.css
 ├── nginx/
-|   ├── Dockerfile
-|   └── nginx.conf
+│   ├── Dockerfile
+│   └── nginx.conf
 ├── tests/
 │   ├── stress_test.js
 │   ├── R1.json
