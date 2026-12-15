@@ -4,3 +4,6 @@ __pycache__/
 *.db-wal
 *.db-shm
 .env
+
+.venv/
+venv/
