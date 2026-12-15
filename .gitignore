@@ -1,15 +1,33 @@
+
+# Python
 __pycache__/
-*.pyc
-*.db
-*.db-wal
-*.db-shm
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Environment variables
 .env
+.env.*
+!.env.example
 
-.venv/
-venv/
+# Database lokal
+*.db
+*.sqlite
+*.sqlite3
 
-.venv/
-venv/
+# Node.js
+node_modules/
 
-.venv/
-venv/
+# Editor dan OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.log
+*.tmp
+
+# Hasil pengujian sementara
+hasil_stress_test*.json
