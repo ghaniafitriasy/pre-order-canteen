@@ -25,7 +25,7 @@ pipeline {
             steps {
                 sh '''
                     sleep 5
-                    curl -fsS http://host.docker.internal:8080/api/health
+                    curl -fsS http://host.docker.internal:8081/api/health
                 '''
             }
         }
