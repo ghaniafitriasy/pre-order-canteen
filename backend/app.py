@@ -187,7 +187,7 @@ def fetch_order(db, order_id):
 # --------------------------------------------------------------------------
 # Endpoint
 # --------------------------------------------------------------------------
-@app.get("/api/health")
+@app.get("/health")
 @app.get("/health")  # alias: HEALTHCHECK Dockerfile boleh pakai /health atau /api/health
 def health():
     try:
@@ -197,7 +197,7 @@ def health():
     return reply({"status": "healthy"})
 
 
-@app.get("/api/menu")
+@app.get("/menu")
 def list_menu():
     rows = get_db().execute(
         "SELECT id, name, price, category FROM menu ORDER BY id"
@@ -205,7 +205,7 @@ def list_menu():
     return reply({"menu": [dict(r) for r in rows]})
 
 
-@app.get("/api/orders")
+@app.get("/orders")
 def list_orders():
     db = get_db()
     limit = parse_int(request.args.get("limit"))
@@ -218,7 +218,7 @@ def list_orders():
     return reply({"orders": [dict(r) for r in rows], "total": total})
 
 
-@app.post("/api/orders")
+@app.post("/orders")
 def create_order():
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
@@ -267,7 +267,8 @@ def create_order():
     )
 
 
-@app.put("/api/orders/<int:order_id>/status")
+
+@app.put("/apiorders/<int:order_id>/status")
 def update_order_status(order_id):
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
@@ -296,7 +297,7 @@ def update_order_status(order_id):
     return reply({"message": "Status pesanan diperbarui", "order": order})
 
 
-@app.delete("/api/orders/<int:order_id>")
+@app.delete("/orders/<int:order_id>")
 def delete_order(order_id):
     db = get_db()
     cur = db.execute("DELETE FROM orders WHERE id = ?", (order_id,))
