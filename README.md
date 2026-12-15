@@ -2,7 +2,7 @@
 
 **UAS Cloud Computing & Containerization | Topik 6: Pre-Order Menu Kantin Kampus**
 
-Aplikasi web fullstack berbasis kontainer: Nginx sebagai Load Balancer + penyaji frontend, Backend REST API (Python Flask) yang bisa di-scale horizontal, penyimpanan SQLite di Docker Named Volume, pengujian performa Grafana k6, dan otomatisasi CI/CD Jenkins.
+Aplikasi web fullstack berbasis kontainer: Nginx sebagai Load Balancer + penyaji frontend, Backend REST API (Python Flask) yang bisa di-scale horizontal, penyimpanan SQLite di Docker Named Volume, pengujian performa Grafana k6, dan otomatisasi CI/CD Jenkins. 1234567
 
 ---
 
