@@ -1,21 +1,38 @@
 
-const API_URL = "http://127.0.0.1:5001";
+const API_URL = "/api";
+const BUYER_NAME_KEY = "kantinkita_buyer_name";
+
+let currentRole = null;
 
 // Elemen halaman
+const roleSelection = document.getElementById("role-selection");
+const dashboard = document.getElementById("dashboard");
+const buyerView = document.getElementById("buyer-view");
+const sellerView = document.getElementById("seller-view");
+
 const menuList = document.getElementById("menu-list");
 const orderFormContainer = document.getElementById("order-form");
 const ordersList = document.getElementById("orders-list");
+const sellerOrdersList = document.getElementById("seller-orders-list");
 
-// Membuat area notifikasi
+// Notifikasi
 const message = document.createElement("p");
 message.id = "app-message";
 message.setAttribute("role", "status");
-document.querySelector("main").prepend(message);
 
 function showMessage(text, isError = false) {
     message.textContent = text;
-    message.style.color = isError ? "#dc2626" : "#15803d";
-    message.style.marginBottom = "15px";
+    message.style.color = isError ? "#dc2626" : "#71885d";
+    message.style.margin = "15px 0";
+    message.style.fontWeight = "700";
+
+    const activeDashboard = currentRole === "buyer"
+        ? buyerView
+        : sellerView;
+
+    if (activeDashboard && !activeDashboard.contains(message)) {
+        activeDashboard.prepend(message);
+    }
 }
 
 // Format rupiah
@@ -38,7 +55,7 @@ function escapeHTML(value) {
     })[char]);
 }
 
-// Fungsi komunikasi dengan backend
+// Komunikasi dengan backend
 async function apiRequest(path, options = {}) {
     const response = await fetch(`${API_URL}${path}`, {
         ...options,
@@ -49,6 +66,7 @@ async function apiRequest(path, options = {}) {
     });
 
     const handledBy = response.headers.get("X-Handled-By");
+
     if (handledBy) {
         console.info("Request dilayani oleh:", handledBy);
     }
@@ -62,7 +80,49 @@ async function apiRequest(path, options = {}) {
     return data;
 }
 
-// Menampilkan daftar menu
+
+// ===== NAVIGASI ROLE =====
+
+function openDashboard(role) {
+    currentRole = role;
+
+    roleSelection.hidden = true;
+    dashboard.hidden = false;
+
+    buyerView.hidden = role !== "buyer";
+    sellerView.hidden = role !== "seller";
+
+    message.textContent = "";
+
+    if (role === "buyer") {
+        loadMenu();
+        loadOrders(false);
+    } else {
+        loadOrders(true);
+    }
+}
+
+function backToRoleSelection() {
+    currentRole = null;
+
+    roleSelection.hidden = false;
+    dashboard.hidden = true;
+
+    message.textContent = "";
+}
+
+document.getElementById("buyer-role").addEventListener("click", () => {
+    openDashboard("buyer");
+});
+
+document.getElementById("seller-role").addEventListener("click", () => {
+    openDashboard("seller");
+});
+
+document.getElementById("back-to-role").addEventListener("click", backToRoleSelection);
+
+// ===== MENU PEMBELI =====
+
 async function loadMenu() {
     try {
         const data = await apiRequest("/menu");
@@ -95,8 +155,11 @@ async function loadMenu() {
     }
 }
 
-// Membuat form pemesanan
+// ===== FORM PEMESANAN =====
+
 function renderOrderForm(menu) {
+    const savedName = localStorage.getItem(BUYER_NAME_KEY) || "";
+
     orderFormContainer.innerHTML = `
         <form id="create-order-form">
             <label for="customer-name">Nama Pemesan</label>
@@ -106,6 +169,7 @@ function renderOrderForm(menu) {
                 maxlength="100"
                 required
                 placeholder="Masukkan nama"
+                value="${escapeHTML(savedName)}"
             >
 
             <label for="menu-id">Pilih Menu</label>
@@ -135,7 +199,7 @@ function renderOrderForm(menu) {
                 placeholder="Catatan tambahan (opsional)"
             ></textarea>
 
-            <button type="submit">Buat Pesanan</button>
+            <button type="submit">Buat Pesanan 💜</button>
         </form>
     `;
 
@@ -160,29 +224,60 @@ async function createOrder(event) {
             body: JSON.stringify(payload)
         });
 
-        showMessage("Pesanan berhasil dibuat!");
+        // Simpan nama pembeli di browser
+        localStorage.setItem(BUYER_NAME_KEY, payload.customer_name);
+
+        showMessage("Yay! Pesanan berhasil dibuat 💜");
+
         event.target.reset();
 
-        await loadOrders();
+        document.getElementById("customer-name").value =
+            payload.customer_name;
+
+        await loadOrders(false);
 
     } catch (error) {
         showMessage(error.message, true);
     }
 }
 
-// Menampilkan daftar pesanan
-async function loadOrders() {
+// ===== DAFTAR PESANAN =====
+
+async function loadOrders(isSeller = false) {
+    const targetList = isSeller ? sellerOrdersList : ordersList;
+
     try {
         const data = await apiRequest("/orders?limit=200");
 
-        ordersList.innerHTML = "";
+        targetList.innerHTML = "";
 
-        if (!data.orders || data.orders.length === 0) {
-            ordersList.textContent = "Belum ada pesanan.";
+        let displayedOrders = data.orders || [];
+
+        // Pembeli hanya melihat pesanan dengan nama tersimpan
+        if (!isSeller) {
+            const buyerName = (
+                localStorage.getItem(BUYER_NAME_KEY) || ""
+            ).trim().toLowerCase();
+
+            if (!buyerName) {
+                targetList.textContent =
+                    "Buat pesanan terlebih dahulu untuk melihat pesananmu 💜";
+                return;
+            }
+
+            displayedOrders = displayedOrders.filter(order =>
+                String(order.customer_name).trim().toLowerCase() === buyerName
+            );
+        }
+
+        if (displayedOrders.length === 0) {
+            targetList.textContent = isSeller
+                ? "Belum ada pesanan masuk."
+                : "Belum ada pesanan dengan nama tersebut.";
             return;
         }
 
-        data.orders.forEach(order => {
+        displayedOrders.forEach(order => {
             const card = document.createElement("article");
             card.className = "order-card";
 
@@ -200,36 +295,40 @@ async function loadOrders() {
                 <p>Catatan: ${escapeHTML(order.notes || "-")}</p>
                 <p>Status: <strong>${escapeHTML(order.status)}</strong></p>
 
-                <div class="order-actions">
-                    ${nextStatus ? `
-                        <button
-                            class="status-button"
-                            data-id="${order.id}"
-                            data-status="${nextStatus}"
-                        >
-                            ${nextStatus}
-                        </button>
-                    ` : ""}
+                ${isSeller ? `
+                    <div class="order-actions">
+                        ${nextStatus ? `
+                            <button
+                                class="status-button"
+                                data-id="${order.id}"
+                                data-status="${nextStatus}"
+                            >
+                                ${nextStatus}
+                            </button>
+                        ` : ""}
 
-                    <button
-                        class="delete-button"
-                        data-id="${order.id}"
-                    >
-                        Hapus
-                    </button>
-                </div>
+                        <button
+                            class="delete-button"
+                            data-id="${order.id}"
+                        >
+                            Hapus
+                        </button>
+                    </div>
+                ` : ""}
             `;
 
-            ordersList.appendChild(card);
+            targetList.appendChild(card);
         });
 
     } catch (error) {
-        ordersList.textContent = "Gagal memuat pesanan.";
+        targetList.textContent = "Gagal memuat pesanan.";
         showMessage(error.message, true);
     }
 }
 
-// Mengubah status pesanan
+// ===== KELOLA PESANAN PENJUAL =====
+
+// Mengubah status
 async function updateOrderStatus(id, status) {
     try {
         await apiRequest(`/orders/${id}/status`, {
@@ -238,7 +337,7 @@ async function updateOrderStatus(id, status) {
         });
 
         showMessage("Status pesanan berhasil diperbarui!");
-        await loadOrders();
+        await loadOrders(true);
 
     } catch (error) {
         showMessage(error.message, true);
@@ -257,15 +356,15 @@ async function deleteOrder(id) {
         });
 
         showMessage("Pesanan berhasil dihapus!");
-        await loadOrders();
+        await loadOrders(true);
 
     } catch (error) {
         showMessage(error.message, true);
     }
 }
 
-// Event tombol pesanan
-ordersList.addEventListener("click", event => {
+// Event tombol khusus dashboard penjual
+sellerOrdersList.addEventListener("click", event => {
     const statusButton = event.target.closest(".status-button");
     const deleteButton = event.target.closest(".delete-button");
 
@@ -280,11 +379,3 @@ ordersList.addEventListener("click", event => {
         deleteOrder(deleteButton.dataset.id);
     }
 });
-
-// Inisialisasi halaman
-async function initApp() {
-    await loadMenu();
-    await loadOrders();
-}
-
-document.addEventListener("DOMContentLoaded", initApp);

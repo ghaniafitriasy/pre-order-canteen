@@ -189,7 +189,6 @@ def fetch_order(db, order_id):
 # --------------------------------------------------------------------------
 # Endpoint
 # --------------------------------------------------------------------------
-@app.get("/health")
 @app.get("/health")  # alias: HEALTHCHECK Dockerfile boleh pakai /health atau /api/health
 def health():
     try:
