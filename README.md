@@ -6,7 +6,7 @@ KantinKita merupakan aplikasi web pemesanan makanan dan minuman kantin kampus se
 
 Aplikasi dikembangkan menggunakan arsitektur berbasis container dengan Docker Compose, Nginx sebagai reverse proxy dan load balancer, backend REST API berbasis Python, serta SQLite untuk penyimpanan data persisten.
 
-## 2. Identitas Kelompok
+## 2. Identitas Kelompok D
 
 | Nama | NIM | Pembagian Tugas | Username Github |
 |---|---|---|---|
