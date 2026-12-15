@@ -4,40 +4,109 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kantin Kampus | Pre-Order</title>
+    <title>KantinKita | Pre-Order</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
     <header class="header">
         <div class="container">
-            <h1>Kantin Kampus</h1>
-            <p>Pre-Order Menu Kampus</p>
+            <div class="brand">
+                <span class="brand-icon">🍵</span>
+                <div>
+                    <h1>KantinKita</h1>
+                    <p>Good food, happy mood!</p>
+                </div>
+            </div>
         </div>
     </header>
 
     <main class="container">
-        <section id="menu-section">
-            <h2>Daftar Menu</h2>
-            <div id="menu-list">
-                <p>Memuat menu...</p>
+
+        <!-- PILIH ROLE -->
+        <section id="role-selection" class="role-selection">
+            <div class="welcome-text">
+                <span class="welcome-emoji">💜</span>
+                <h2>Hai, selamat datang!</h2>
+                <p>Mau pesan makanan atau mengelola pesanan hari ini?</p>
+            </div>
+
+            <div class="role-container">
+                <button class="role-card" id="buyer-role">
+                    <span class="role-icon">🛍️</span>
+                    <h3>Pembeli</h3>
+                    <p>Lihat menu dan pesan makanan favoritmu.</p>
+                    <span class="role-action">Masuk sebagai Pembeli →</span>
+                </button>
+
+                <button class="role-card" id="seller-role">
+                    <span class="role-icon">👩🏻‍🍳</span>
+                    <h3>Penjual</h3>
+                    <p>Kelola pesanan dan pantau status pesanan.</p>
+                    <span class="role-action">Masuk sebagai Penjual →</span>
+                </button>
             </div>
         </section>
 
-        <section id="order-section">
-            <h2>Buat Pesanan</h2>
-            <div id="order-form">
-                <!-- Form pemesanan akan dibuat di sini -->
-            </div>
-        </section>
+        <!-- DASHBOARD -->
+        <section id="dashboard" hidden>
 
-        <section id="orders-section">
-            <h2>Pesanan Saya</h2>
-            <div id="orders-list">
-                <p>Memuat pesanan...</p>
+            <div class="dashboard-heading">
+                <div>
+                    <p class="dashboard-greeting">Welcome to KantinKita ✨</p>
+                    <h2 id="dashboard-title">Dashboard</h2>
+                    <p id="dashboard-description"></p>
+                </div>
+
+                <button id="back-to-role" class="back-button">
+                    ← Ganti Role
+                </button>
             </div>
+
+            <!-- MENU PEMBELI -->
+            <div id="buyer-view" hidden>
+                <section id="menu-section">
+                    <h2>🍡 Daftar Menu</h2>
+                    <p class="section-description">Pilih makanan favoritmu hari ini!</p>
+                    <div id="menu-list">
+                        <p>Memuat menu...</p>
+                    </div>
+                </section>
+
+                <section id="order-section">
+                    <h2>💌 Buat Pesanan</h2>
+                    <p class="section-description">Isi detail pesananmu di sini.</p>
+                    <div id="order-form">
+                        <!-- Form pemesanan dibuat melalui JavaScript -->
+                    </div>
+                </section>
+
+                <section id="orders-section">
+                    <h2>🧾 Pesanan Saya</h2>
+                    <p class="section-description">Pantau pesananmu sampai siap diambil.</p>
+                    <div id="orders-list">
+                        <p>Memuat pesanan...</p>
+                    </div>
+                </section>
+            </div>
+
+            <!-- DASHBOARD PENJUAL -->
+            <div id="seller-view" hidden>
+                <section id="seller-orders-section">
+                    <h2>📋 Kelola Pesanan</h2>
+                    <p class="section-description">Pantau dan perbarui pesanan pelanggan.</p>
+                    <div id="seller-orders-list">
+                        <p>Memuat pesanan...</p>
+                    </div>
+                </section>
+            </div>
+
         </section>
     </main>
+
+    <footer class="footer">
+        <p>Made with 💜 by KantinKita Team</p>
+    </footer>
 
     <script src="app.js"></script>
 </body>
