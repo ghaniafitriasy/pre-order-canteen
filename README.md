@@ -1,249 +1,211 @@
-# Pre-Order Menu Kantin Kampus
+# KantinKita – Pre-Order Menu Kantin Kampus
 
-**UAS Cloud Computing & Containerization | Topik 6: Pre-Order Menu Kantin Kampus**
+## 1. Deskripsi Project
 
-Aplikasi web fullstack berbasis kontainer: Nginx sebagai Load Balancer + penyaji frontend, Backend REST API (Python Flask) yang bisa di-scale horizontal, penyimpanan SQLite di Docker Named Volume, pengujian performa Grafana k6, dan otomatisasi CI/CD Jenkins. 1234567
+KantinKita merupakan aplikasi web pemesanan makanan dan minuman kantin kampus secara online. Pengguna dapat melihat menu, melakukan pemesanan sebelum jam istirahat, serta memantau perkembangan status pesanan.
 
----
+Aplikasi dikembangkan menggunakan arsitektur berbasis container dengan Docker Compose, Nginx sebagai reverse proxy dan load balancer, backend REST API berbasis Python, serta SQLite untuk penyimpanan data persisten.
 
-## 1. Identitas Kelompok
+## 2. Identitas Kelompok
 
-| No | Nama | NIM | Peran |
-| :-- | :--- | :-- | :--- |
-| 1 | Ghania Fitriasy | 101012580015 | Backend Developer (Logika & Database) |
-| 2 | Renizar Wendari| 101012500073 | Frontend Developer (Antarmuka Web) |
-| 3 | Habib Abdurrahman| 101012580024| Infra, Nginx Load Balancer & k6 Engineer |
-| 4 | Bagus Bintang Fauzi | 101012580026 | DevOps CI/CD & Dokumentasi Engineer |
+| Nama | NIM | Pembagian Tugas | Username Github |
+|---|---|---|---|
+| Bagus Bintang Fauzi | 101012580026 | Backend REST API |HabibAbdr17|
+| Renizar Wendari | 101012500073 | Frontend | renizar |
+| Ghania Fitriasy Syifa | 101012580015 | Docker, Nginx, Load Balancing, dan k6 | ghaniafitriasy |
+| Habib Abdurrahman | 101012580024 | Jenkins CI/CD | habibabdr |
+Catatan: Laptop mahasiswa Bintang sedang di servis, jadi pengerjaan dilakukan pada laptop mahasiswa Habib
 
-**Topik studi kasus:** Topik 6, Pre-Order Menu Kantin Kampus
-**Alur status:** `Diterima` -> `Dimasak` -> `Siap Diambil`
+## 3. Arsitektur Sistem
 
----
+Aplikasi menggunakan beberapa layanan yang berjalan secara terpisah dalam Docker Compose.
 
-## 2. Diagram Arsitektur
+```mermaid
+flowchart TD
+    U[User / Browser]
+    N[Nginx :8080]
+    F[Frontend HTML CSS JS]
+    B1[Backend Replica 1]
+    B2[Backend Replica 2]
+    B3[Backend Replica 3]
+    V[(Named Volume<br/>SQLite Database)]
 
-> Diisi oleh Anggota 3 / Anggota 4 (diagram jaringan `app-net`, Nginx, replika backend, dan named volume).
-
-
-
-
-
-
----
-
-## 3. Standar Penamaan
-
-| Komponen | Nama Standar |
-| :--- | :--- |
-| Docker network | `app-net` (bridge) |
-| Named volume | `canteen-orders-data` |
-| Path volume di kontainer | `/var/lib/backend_data` |
-| File database | `canteen.db` (`/var/lib/backend_data/canteen.db`) |
-| Service backend | `backend` (port internal `5000`, hanya `expose`) |
-| Service Nginx | `nginx` (port publik `8080:80`) |
-| Header pelacak load balancer | `X-Handled-By` |
-| Status alur kerja | `Diterima`, `Dimasak`, `Siap Diambil` |
-
----
-
-## 4. Backend REST API
-
-**Teknologi:** Python 3.11, Flask 3.0.3, gunicorn 22.0.0, SQLite (mode WAL).
-**File:** `backend/app.py`, `backend/requirements.txt`
-
-### 4.1 Skema Database (2 entitas berelasi)
-
-**Tabel `menu`**
-
-| Kolom | Tipe | Keterangan |
-| :--- | :--- | :--- |
-| `id` | INTEGER PK AUTOINCREMENT | ID menu |
-| `name` | TEXT NOT NULL | Nama menu |
-| `price` | INTEGER NOT NULL | Harga satuan |
-| `category` | TEXT DEFAULT `'Makanan'` | `Makanan` / `Minuman` |
-
-Terisi otomatis dengan 6 menu awal saat tabel masih kosong.
-
-**Tabel `orders`**
-
-| Kolom | Tipe | Keterangan |
-| :--- | :--- | :--- |
-| `id` | INTEGER PK AUTOINCREMENT | ID pesanan |
-| `customer_name` | TEXT NOT NULL | Nama pemesan |
-| `menu_id` | INTEGER NOT NULL | FOREIGN KEY ke `menu.id` |
-| `quantity` | INTEGER NOT NULL | Jumlah porsi |
-| `notes` | TEXT DEFAULT `''` | Catatan tambahan |
-| `status` | TEXT DEFAULT `'Diterima'` | `Diterima` / `Dimasak` / `Siap Diambil` |
-| `created_at` | TEXT NOT NULL | Timestamp UTC (ISO 8601) |
-
-### 4.2 Daftar Endpoint
-
-Semua respons berupa JSON, memuat field `container_id`, dan header `X-Handled-By`.
-
-| Method | Path | Fungsi | Kode sukses |
-| :--- | :--- | :--- | :--- |
-| GET | `/api/health` (alias `/health`) | Cek layanan hidup | 200 |
-| GET | `/api/menu` | Daftar menu | 200 |
-| GET | `/api/orders?limit=N` | Daftar pesanan (JOIN menu), terbaru dulu. Default 200, maks 1000 | 200 |
-| POST | `/api/orders` | Buat pesanan | 201 |
-| PUT | `/api/orders/{id}/status` | Ubah status pesanan | 200 |
-| DELETE | `/api/orders/{id}` | Hapus / batalkan pesanan | 200 |
-
-**POST /api/orders**
-
-Body:
-```json
-{"customer_name": "Budi", "menu_id": 1, "quantity": 2, "notes": "Pedas sedang"}
+    U --> N
+    N --> F
+    N --> B1
+    N --> B2
+    N --> B3
+    B1 --> V
+    B2 --> V
+    B3 --> V
 ```
 
-| Field | Aturan |
-| :--- | :--- |
-| `customer_name` | Wajib, teks, maks 100 karakter |
-| `menu_id` | Wajib, angka, harus ada di tabel `menu` |
-| `quantity` | Wajib, angka 1 sampai 100 |
-| `notes` | Opsional, teks, maks 200 karakter |
+**Komponen sistem:**
+- **Frontend:** HTML, CSS, dan JavaScript.
+- **Nginx:** Reverse proxy dan load balancer dengan algoritma Round Robin.
+- **Backend:** REST API menggunakan Python dan Flask.
+- **Database:** SQLite yang disimpan dalam Docker Named Volume.
+- **Docker Compose:** Mengelola container dan custom bridge network.
+- **Grafana k6:** Melakukan pengujian performa dan beban aplikasi.
+- **Jenkins:** Mengotomatisasi proses CI/CD.
 
-Respons 201:
-```json
-{"message": "Pesanan berhasil dibuat",
- "order": {"id": 1, "customer_name": "Budi", "menu_id": 1, "menu_name": "Nasi Goreng Kampus",
-           "category": "Makanan", "price": 15000, "quantity": 2, "total_price": 30000,
-           "notes": "Pedas sedang", "status": "Diterima", "created_at": "2026-12-15T07:00:00+00:00"},
- "container_id": "abc123"}
+## 4. Fitur Aplikasi
+
+- Menampilkan daftar menu makanan dan minuman.
+- Membuat pesanan berdasarkan menu yang tersedia.
+- Melihat daftar dan detail pesanan.
+- Memperbarui status pesanan.
+- Menghapus pesanan.
+- Memantau distribusi request melalui Nginx Load Balancer.
+
+Alur status pesanan:
+
+`Diterima → Dimasak → Siap Diambil`
+
+## 5. Daftar Endpoint API
+
+| Method | Endpoint | Fungsi |
+|---|---|---|
+| GET | `/menu` | Menampilkan daftar menu |
+| GET | `/orders` | Menampilkan daftar pesanan |
+| POST | `/orders` | Membuat pesanan baru |
+| PUT | `/orders/{id}/status` | Memperbarui status pesanan |
+| DELETE | `/orders/{id}` | Menghapus pesanan |
+| GET | `/health` | Memeriksa kesehatan backend |
+
+Request dari browser menuju API menggunakan prefix `/api` melalui Nginx. Nginx meneruskan request tersebut ke endpoint backend yang sesuai.
+
+## 6. Teknologi yang Digunakan
+
+- Python dan Flask
+- HTML, CSS, JavaScript
+- SQLite
+- Docker dan Docker Compose
+- Nginx
+- Grafana k6
+- Jenkins
+- Git dan GitHub
+
+## 7. Instalasi dan Menjalankan Aplikasi
+
+### Prasyarat
+- Docker Desktop
+- Git
+
+### Clone Repository
+
+```bash
+git clone https://github.com/ghaniafitriasy/pre-order-canteen.git
+cd pre-order-canteen
 ```
 
-**PUT /api/orders/{id}/status**
+### Menjalankan Aplikasi
 
-Body: `{"status": "Dimasak"}` atau `{"status": "Siap Diambil"}`.
-Status tidak boleh mundur (ditolak 400). Mengirim status yang sama dua kali aman (tetap 200).
-
-**Kode error**
-
-| Kode | Penyebab |
-| :--- | :--- |
-| 400 | Body bukan JSON, field kosong atau tidak valid, status tidak valid atau mundur |
-| 404 | `menu_id` tidak ada (POST), ID pesanan tidak ada (PUT / DELETE), atau path tidak dikenal |
-| 405 | Method HTTP tidak diizinkan |
-| 503 | Database sedang sibuk |
-
-Format error: `{"error": "pesan kesalahan", "container_id": "abc123"}`
-
-### 4.3 Catatan Teknis Backend
-
-- **Aman untuk multi-replika:** koneksi SQLite dibuat per request, mode WAL aktif, `timeout=10.0`, dan inisialisasi tabel memakai `BEGIN IMMEDIATE` agar seed menu tidak duplikat saat beberapa replika start bersamaan.
-- **Pelacak load balancer:** setiap respons membawa header `X-Handled-By` (hasil `socket.gethostname()`, yaitu ID kontainer) dan field `container_id` di body JSON.
-- **Data persisten:** database berada di named volume, jadi data tetap ada walau kontainer backend dihapus (`docker rm -f`). Jangan menjalankan `docker compose down -v`.
-- **Wajib named volume**, bukan bind mount folder Windows, karena mode WAL tidak bekerja di sana.
-
-### 4.4 Menjalankan Backend Secara Lokal (tanpa Docker)
-
-Contoh untuk Windows PowerShell (gunicorn tidak berjalan di Windows, lokal memakai `python app.py`):
-
-```powershell
-cd backend
-python -m venv .venv
-.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-$env:DB_PATH="$PWD\canteen_dev.db"
-python app.py
+```bash
+docker compose up -d --build
 ```
 
-API aktif di `http://127.0.0.1:5000`. Tes cepat: `curl.exe -i http://127.0.0.1:5000/api/health`
+Akses aplikasi melalui:
 
-| Environment variable | Default | Keterangan |
-| :--- | :--- | :--- |
-| `DB_PATH` | `/var/lib/backend_data/canteen.db` | Lokasi file database (ubah hanya untuk tes lokal) |
-| `PORT` | `5000` | Port saat dijalankan dengan `python app.py` |
+`http://localhost:8080`
 
----
+### Memeriksa Container
 
-## 5. Frontend (UI)
+```bash
+docker compose ps
+```
 
-> Diisi oleh Anggota 2 (fitur halaman, cara akses, tangkapan layar).
+### Menghentikan Aplikasi
 
+```bash
+docker compose down
+```
 
+## 8. Horizontal Scaling dan Load Balancing
 
+Aplikasi mendukung horizontal scaling untuk menambah jumlah replika backend sesuai kebutuhan.
 
+Menjalankan satu replika:
 
+```bash
+docker compose up -d --scale backend=1
+```
 
----
+Menjalankan tiga replika:
 
-## 6. Nginx Load Balancer, Docker Compose & Network
+```bash
+docker compose up -d --scale backend=3
+```
 
-> Diisi oleh Anggota 3 (konfigurasi `nginx.conf`, `docker-compose.yml`, isolasi jaringan `app-net`, named volume).
+Nginx mendistribusikan request ke replika backend menggunakan algoritma Round Robin.
 
+Distribusi request dapat diperiksa melalui response header:
 
+`X-Handled-By`
 
+Header tersebut menunjukkan ID container backend yang menangani request.
 
+## 9. Pengujian Performa dengan Grafana k6
 
+Pengujian dilakukan menggunakan skrip `tests/stress_test.js` untuk membandingkan performa aplikasi pada jumlah replika backend yang berbeda.
 
----
+Skenario pengujian:
+- 1 replika backend.
+- 3 replika backend.
+- Virtual Users (VU) meningkat secara bertahap melalui ramp-up.
 
-## 7. Panduan Instalasi & Menjalankan (Docker)
+Metrik yang diamati:
+- **Throughput (RPS):** Jumlah request yang berhasil diproses per detik.
+- **p(95) Latency:** Waktu respons yang mencakup 95% request.
+- **Error Rate:** Persentase request yang mengalami kegagalan.
 
-> Diisi oleh Anggota 3 / Anggota 4 (prasyarat, perintah `docker compose up -d --build --scale backend=N`, alamat akses).
+### Hasil Benchmark
 
+| Metrik | 1 Replika | 3 Replika |
+|---|---:|---:|
+| Throughput (RPS) | [Isi hasil] | [Isi hasil] |
+| p(95) Latency (ms) | [Isi hasil] | [Isi hasil] |
+| Error Rate (%) | [Isi hasil] | [Isi hasil] |
 
+Target pengujian berdasarkan panduan:
+- p(95) latency di bawah 300 ms.
+- Error rate di bawah 1%.
 
+## 10. Persistensi Data
 
+Data aplikasi disimpan menggunakan Docker Named Volume agar tetap tersedia meskipun container backend dihentikan, dihapus, atau dibangun ulang.
 
+Pengujian persistensi dilakukan dengan menghapus container backend dan menjalankannya kembali, kemudian memeriksa apakah data pesanan tetap tersimpan.
 
----
+## 11. CI/CD dengan Jenkins
 
-## 8. Hasil Benchmark Grafana k6 (1 Replika vs N Replika)
+Jenkins digunakan untuk mengotomatisasi proses integrasi dan deployment aplikasi melalui empat tahapan utama:
 
-> Diisi oleh Anggota 3.
+1. **Checkout SCM:** Mengambil kode terbaru dari GitHub.
+2. **Syntax & Integrity Test:** Memvalidasi sintaks kode dan konfigurasi.
+3. **Build & Scale Deploy:** Membangun image dan menjalankan layanan dengan minimal dua replika backend.
+4. **Health Check Verification:** Memeriksa ketersediaan aplikasi melalui endpoint Nginx.
 
-| Skenario | Throughput (RPS) | Average Latency | p(95) Latency | Error Rate |
-| :--- | :--- | :--- | :--- | :--- |
-| 1 replika | | | | |
-| 2 replika | | | | |
-| 3 replika | | | | |
+## 12. Struktur Repository
 
-**Analisis perbandingan:**
-
-
-
-
-
-
----
-
-## 9. Pembuktian Load Balancing (X-Handled-By)
-
-> Diisi oleh Anggota 3 (bukti header `X-Handled-By` berganti antar replika).
-
-
-
-
-
-
----
-
-## 10. Uji Data Immunity (Persistensi Named Volume)
-
-> Diisi oleh Anggota 3 (langkah `docker rm -f`, bukti data tetap utuh).
-
-
-
-
-
-
----
-
-## 11. CI/CD Jenkins & GitHub Webhook
-
-> Diisi oleh Anggota 4 (konfigurasi Jenkins, PAT, webhook, 4 stage pada `Jenkinsfile`).
-
-
-
-
-
-
----
-
-## 12. Video Demo
-
-> Diisi oleh Anggota 4 (tautan video demo 6 sampai 8 menit).
-
-Tautan:
+```text
+pre-order-canteen/
+├── backend/
+│   ├── app.py
+│   ├── Dockerfile
+│   └── requirements.txt
+├── frontend/
+│   ├── app.js
+│   ├── index.html
+│   └── style.css
+├── nginx/
+│   └── nginx.conf
+├── tests/
+│   ├── stress_test.js
+│   ├── R1.json
+│   └── R3.json
+├── docker-compose.yml
+├── Jenkinsfile
+├── .gitignore
+└── README.md
+```
