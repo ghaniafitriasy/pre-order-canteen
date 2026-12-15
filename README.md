@@ -10,10 +10,10 @@ Aplikasi dikembangkan menggunakan arsitektur berbasis container dengan Docker Co
 
 | Nama | NIM | Pembagian Tugas | Username Github |
 |---|---|---|---|
-| Bagus Bintang Fauzi | 101012580026 | Backend REST API |HabibAbdr17|
+| Habib Abdurrahman | 101012580024 | Docker, Nginx,Backend REST API |HabibAbdr17|
 | Renizar Wendari | 101012500073 | Frontend | renizar |
-| Ghania Fitriasy Syifa | 101012580015 | Docker, Nginx, Load Balancing, dan k6 | ghaniafitriasy |
-| Habib Abdurrahman | 101012580024 | Jenkins CI/CD | habibabdr |
+| Ghania Fitriasy Syifa | 101012580015 | Load Balancing, dan k6 | ghaniafitriasy |
+| Bagus Bintang Fauzi | 101012580026 | Jenkins CI/CD | habibabdr |
 Catatan: Laptop mahasiswa Bintang sedang di servis, jadi pengerjaan dilakukan pada laptop mahasiswa Habib
 
 ## 3. Arsitektur Sistem
@@ -155,7 +155,7 @@ Skenario pengujian:
 - Virtual Users (VU) meningkat secara bertahap melalui ramp-up.
 
 Metrik yang diamati:
-- **Throughput (RPS):** Jumlah request yang berhasil diproses per detik.
+- **Throughput (RPS):** Jumlah request yang diproses per detik (request per second/RPS).
 - **p(95) Latency:** Waktu respons yang mencakup 95% request.
 - **Error Rate:** Persentase request yang mengalami kegagalan.
 
@@ -163,19 +163,29 @@ Metrik yang diamati:
 
 | Metrik | 1 Replika | 3 Replika |
 |---|---:|---:|
-| Throughput (RPS) | [Isi hasil] | [Isi hasil] |
-| p(95) Latency (ms) | [Isi hasil] | [Isi hasil] |
-| Error Rate (%) | [Isi hasil] | [Isi hasil] |
+| Throughput (RPS) | 42,07 | 42,10 |
+| p(95) Latency (ms) | 11,75 | 8,44 |
+| Error Rate (%) | 0% | 0% |
+| Checks Succeeded (%) | 100 | 100 |
 
 Target pengujian berdasarkan panduan:
 - p(95) latency di bawah 300 ms.
 - Error rate di bawah 1%.
 
+Analisis: Berdasarkan hasil pengujian, konfigurasi tiga replika menghasilkan throughput yang relatif sama dengan satu replika, yaitu 42.10 RPS dibandingkan 42.07 RPS. Namun, p(95) latency mengalami penurunan dari 11.75 ms menjadi 8.44 ms. Kedua konfigurasi memiliki error rate 0% dan berhasil memenuhi seluruh threshold pengujian.
+
 ## 10. Persistensi Data
 
-Data aplikasi disimpan menggunakan Docker Named Volume agar tetap tersedia meskipun container backend dihentikan, dihapus, atau dibangun ulang.
+Data aplikasi disimpan menggunakan Docker Named Volume `canteen-orders-data` yang di-mount ke direktori `/var/lib/backend_data` pada container backend.
 
-Pengujian persistensi dilakukan dengan menghapus container backend dan menjalankannya kembali, kemudian memeriksa apakah data pesanan tetap tersimpan.
+Pengujian persistensi dilakukan dengan:
+1. Membuat pesanan baru dan mencatat data pesanan.
+2. Menghapus paksa salah satu container backend menggunakan `docker rm -f`.
+3. Memeriksa kembali data pesanan melalui aplikasi.
+4. Membuat ulang replika backend menggunakan `docker compose up -d --scale backend=3`.
+5. Memeriksa kembali data pesanan setelah container baru berjalan.
+
+Hasil pengujian menunjukkan bahwa data pesanan tetap tersedia setelah container backend dihapus dan dibuat ulang. Hal ini membuktikan bahwa penyimpanan data menggunakan Docker Named Volume berhasil menjaga persistensi data.
 
 ## 11. CI/CD dengan Jenkins
 
@@ -199,7 +209,8 @@ pre-order-canteen/
 │   ├── index.html
 │   └── style.css
 ├── nginx/
-│   └── nginx.conf
+|   ├── Dockerfile
+|   └── nginx.conf
 ├── tests/
 │   ├── stress_test.js
 │   ├── R1.json

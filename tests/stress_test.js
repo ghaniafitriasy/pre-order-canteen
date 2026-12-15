@@ -34,11 +34,15 @@ export default function () {
     backendHits.add(1, { backend: backendID });
 
     // Tes endpoint menu melalui Nginx
+    // Tes endpoint menu melalui Nginx
     const menu = http.get(`${BASE_URL}/api/menu`);
 
     check(menu, {
         'menu status is 200': (r) => r.status === 200,
     });
+
+    const menuBackendID = menu.headers['X-Handled-By'] || 'unknown';
+    backendHits.add(1, { backend: menuBackendID });
 
     sleep(1);
 }
