@@ -268,7 +268,7 @@ def create_order():
 
 
 
-@app.put("/apiorders/<int:order_id>/status")
+@app.put("/orders/<int:order_id>/status")
 def update_order_status(order_id):
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
