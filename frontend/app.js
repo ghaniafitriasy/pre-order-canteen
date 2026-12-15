@@ -1,5 +1,5 @@
 
-const API_URL = "";
+const API_URL = "http://127.0.0.1:5001";
 
 // Elemen halaman
 const menuList = document.getElementById("menu-list");

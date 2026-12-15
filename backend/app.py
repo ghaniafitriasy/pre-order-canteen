@@ -14,6 +14,7 @@ import time
 from datetime import datetime, timezone
 
 from flask import Flask, g, jsonify, request
+from flask_cors import CORS
 from werkzeug.exceptions import HTTPException
 
 # --------------------------------------------------------------------------
@@ -46,6 +47,7 @@ DEFAULT_ORDER_LIMIT = 200
 MAX_ORDER_LIMIT = 1000
 
 app = Flask(__name__)
+CORS(app)
 app.json.ensure_ascii = False
 app.json.sort_keys = False
 app.url_map.strict_slashes = False
